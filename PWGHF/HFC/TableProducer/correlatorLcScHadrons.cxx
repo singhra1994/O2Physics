@@ -884,10 +884,10 @@ struct HfCorrelatorLcScHadrons {
           if (isSelectedV0Daughter(posTrackV0, v0, kProton) && isSelectedV0Daughter(negTrackV0, v0, kPiMinus)) {
 
             if (selLcPKPi) {
-              fillCorrelationTable<IsMcRec, v0Lambda>(cfgCharmCand.fillTrkPID, v0, candidate, outputMlPKPi, poolBin, correlationStatus, yCand, chargeCand, 0, massCandPKPi, massCandPKPi, *mcParticles);
+              fillCorrelationTable<IsMcRec, v0Lambda>(cfgCharmCand.fillTrkPID, v0, candidate, outputMlPKPi, poolBin, correlationStatus, yCand, chargeCand, 0, massCandPKPi, *mcParticles);
             }
             if (selLcPiKP) {
-              fillCorrelationTable<IsMcRec, v0Lambda>(cfgCharmCand.fillTrkPID, v0, candidate, outputMlPiKP, poolBin, correlationStatus, yCand, chargeCand, 0, massCandPiKP, massCandPiKP, *mcParticles);
+              fillCorrelationTable<IsMcRec, v0Lambda>(cfgCharmCand.fillTrkPID, v0, candidate, outputMlPiKP, poolBin, correlationStatus, yCand, chargeCand, 0, massCandPiKP, *mcParticles);
             }
 
             if (countCand == 1) {
@@ -905,10 +905,10 @@ struct HfCorrelatorLcScHadrons {
           if (isSelectedV0Daughter(negTrackV0, v0, kProtonBar) && isSelectedV0Daughter(posTrackV0, v0, kPiPlus)) {
 
             if (selLcPKPi) {
-              fillCorrelationTable<IsMcRec, v0AntiLambda>(cfgCharmCand.fillTrkPID, v0, candidate, outputMlPKPi, poolBin, correlationStatus, yCand, chargeCand, 0, massCandPKPi, massCandPKPi, *mcParticles);
+              fillCorrelationTable<IsMcRec, v0AntiLambda>(cfgCharmCand.fillTrkPID, v0, candidate, outputMlPKPi, poolBin, correlationStatus, yCand, chargeCand, 0, massCandPKPi, *mcParticles);
             }
             if (selLcPiKP) {
-              fillCorrelationTable<IsMcRec, v0AntiLambda>(cfgCharmCand.fillTrkPID, v0, candidate, outputMlPiKP, poolBin, correlationStatus, yCand, chargeCand, 0, massCandPiKP, massCandPiKP, *mcParticles);
+              fillCorrelationTable<IsMcRec, v0AntiLambda>(cfgCharmCand.fillTrkPID, v0, candidate, outputMlPiKP, poolBin, correlationStatus, yCand, chargeCand, 0, massCandPiKP, *mcParticles);
             }
             if (countCand == 1) {
               if (!skipMixedEventTableFilling) {
@@ -1125,8 +1125,9 @@ struct HfCorrelatorLcScHadrons {
   template <bool IsMcRec, int LambdaPart, typename AssocType, typename CandType, typename McPart>
   void fillCorrelationTable(bool trkPidFill, AssocType const& assoc, CandType const& candidate,
                             const std::vector<float>& outMl, int binPool, int8_t correlStatus,
-                            double yCand, int signCand, float ptLcFromSc, double massCand, double massTrigger, McPart const& mcParticles)
+                            double yCand, int signCand, float ptLcFromSc, double massCand, McPart const& mcParticles, double massLcFromSc = 0.)
   {
+    double const massTrigger = massCand + massLcFromSc; // Sc: Delta M + m(Lc)
     bool isPhysicalPrimary = false;
     int trackOrigin = -1;
     float const cent = 100.0; // will be updated later
@@ -1258,8 +1259,6 @@ struct HfCorrelatorLcScHadrons {
       double phiCand = -999.0;
       double massCandPKPi = -999.0;
       double massCandPiKP = -999.0;
-      double massTrigPKPi = -999.0;
-      double massTrigPiKP = -999.0;
       bool selLcPKPi = false;
       bool selLcPiKP = false;
       float softPiAbsDcaXY = -999.0;
@@ -1301,15 +1300,13 @@ struct HfCorrelatorLcScHadrons {
           const auto& probs = candidateLc.mlProbLcToPKPi();
           fillMlOutput(probs, outputMlPKPi);
           massPKPiLcFromSc = HfHelper::invMassLcToPKPi(candidateLc);
-          massTrigPKPi = HfHelper::invMassScRecoLcToPKPi(candidate, candidateLc);
-          massCandPKPi = std::abs(massTrigPKPi - massPKPiLcFromSc);
+          massCandPKPi = std::abs(HfHelper::invMassScRecoLcToPKPi(candidate, candidateLc) - massPKPiLcFromSc);
         }
         if (selLcPiKP) {
           const auto& probs = candidateLc.mlProbLcToPiKP();
           fillMlOutput(probs, outputMlPiKP);
           massPiKPLcFromSc = HfHelper::invMassLcToPiKP(candidateLc);
-          massTrigPiKP = HfHelper::invMassScRecoLcToPiKP(candidate, candidateLc);
-          massCandPiKP = std::abs(massTrigPiKP - massPiKPLcFromSc);
+          massCandPiKP = std::abs(HfHelper::invMassScRecoLcToPiKP(candidate, candidateLc) - massPiKPLcFromSc);
         }
         if constexpr (IsMcRec) {
           // isSignal =
@@ -1345,13 +1342,11 @@ struct HfCorrelatorLcScHadrons {
           const auto& probs = candidate.mlProbLcToPKPi();
           fillMlOutput(probs, outputMlPKPi);
           massCandPKPi = HfHelper::invMassLcToPKPi(candidate);
-          massTrigPKPi = massCandPKPi;
         }
         if (selLcPiKP) {
           const auto& probs = candidate.mlProbLcToPiKP();
           fillMlOutput(probs, outputMlPiKP);
           massCandPiKP = HfHelper::invMassLcToPiKP(candidate);
-          massTrigPiKP = massCandPiKP;
         }
         auto trackPos1 = candidate.template prong0_as<TrackType>();
         auto trackPos2 = candidate.template prong2_as<TrackType>();
@@ -1468,11 +1463,11 @@ struct HfCorrelatorLcScHadrons {
         }
 
         if (selLcPKPi) {
-          fillCorrelationTable<IsMcRec, 0>(cfgCharmCand.fillTrkPID, track, candidate, outputMlPKPi, poolBin, correlationStatus, yCand, chargeCand, ptScProng0, massCandPKPi, massTrigPKPi, *mcParticles);
+          fillCorrelationTable<IsMcRec, 0>(cfgCharmCand.fillTrkPID, track, candidate, outputMlPKPi, poolBin, correlationStatus, yCand, chargeCand, ptScProng0, massCandPKPi, *mcParticles, IsCandSc ? massPKPiLcFromSc : 0.);
           entryScHadronRecoInfoExt(massPKPiLcFromSc, ptSoftPi, softPiAbsDcaXY, softPiAbsDcaZ);
         }
         if (selLcPiKP) {
-          fillCorrelationTable<IsMcRec, 0>(cfgCharmCand.fillTrkPID, track, candidate, outputMlPiKP, poolBin, correlationStatus, yCand, chargeCand, ptScProng0, massCandPiKP, massTrigPiKP, *mcParticles);
+          fillCorrelationTable<IsMcRec, 0>(cfgCharmCand.fillTrkPID, track, candidate, outputMlPiKP, poolBin, correlationStatus, yCand, chargeCand, ptScProng0, massCandPiKP, *mcParticles, IsCandSc ? massPiKPLcFromSc : 0.);
           entryScHadronRecoInfoExt(massPiKPLcFromSc, ptSoftPi, softPiAbsDcaXY, softPiAbsDcaZ);
         }
 
@@ -1509,8 +1504,8 @@ struct HfCorrelatorLcScHadrons {
     int8_t chargeCand = 3;
     double massCandPKPi = -999.0;
     double massCandPiKP = -999.0;
-    double massTrigPKPi = -999.0;
-    double massTrigPiKP = -999.0;
+    double massPKPiLcFromSc = 0.;
+    double massPiKPLcFromSc = 0.;
     bool selLcPKPi = false;
     bool selLcPiKP = false;
     correlationStatus = false; // no autocorrelation in mixed events
@@ -1544,14 +1539,14 @@ struct HfCorrelatorLcScHadrons {
           if (selLcPKPi) {
             const auto& probs = candidateLc.mlProbLcToPKPi();
             fillMlOutput(probs, outputMlPKPi);
-            massTrigPKPi = HfHelper::invMassScRecoLcToPKPi(candidate, candidateLc);
-            massCandPKPi = std::abs(massTrigPKPi - HfHelper::invMassLcToPKPi(candidateLc));
+            massPKPiLcFromSc = HfHelper::invMassLcToPKPi(candidateLc);
+            massCandPKPi = std::abs(HfHelper::invMassScRecoLcToPKPi(candidate, candidateLc) - massPKPiLcFromSc);
           }
           if (selLcPiKP) {
             const auto& probs = candidateLc.mlProbLcToPiKP();
             fillMlOutput(probs, outputMlPiKP);
-            massTrigPiKP = HfHelper::invMassScRecoLcToPiKP(candidate, candidateLc);
-            massCandPiKP = std::abs(massTrigPiKP - HfHelper::invMassLcToPiKP(candidateLc));
+            massPiKPLcFromSc = HfHelper::invMassLcToPiKP(candidateLc);
+            massCandPiKP = std::abs(HfHelper::invMassScRecoLcToPiKP(candidate, candidateLc) - massPiKPLcFromSc);
           }
           if constexpr (IsMcRec) {
             isSignal =
@@ -1571,13 +1566,11 @@ struct HfCorrelatorLcScHadrons {
             const auto& probs = candidate.mlProbLcToPKPi();
             fillMlOutput(probs, outputMlPKPi);
             massCandPKPi = HfHelper::invMassLcToPKPi(candidate);
-            massTrigPKPi = massCandPKPi;
           }
           if (selLcPiKP) {
             const auto& probs = candidate.mlProbLcToPiKP();
             fillMlOutput(probs, outputMlPiKP);
             massCandPiKP = HfHelper::invMassLcToPiKP(candidate);
-            massTrigPiKP = massCandPiKP;
           }
           auto trackPos1 = candidate.template prong0_as<TrackType>();
           chargeCand = trackPos1.sign();
@@ -1597,7 +1590,7 @@ struct HfCorrelatorLcScHadrons {
         }
 
         if (selLcPKPi) {
-          fillCorrelationTable<IsMcRec, 0>(cfgCharmCand.fillTrkPID, assocParticle, candidate, outputMlPKPi, poolBin, correlationStatus, yCand, chargeCand, ptScProng0, massCandPKPi, massTrigPKPi, *mcParticles);
+          fillCorrelationTable<IsMcRec, 0>(cfgCharmCand.fillTrkPID, assocParticle, candidate, outputMlPKPi, poolBin, correlationStatus, yCand, chargeCand, ptScProng0, massCandPKPi, *mcParticles, massPKPiLcFromSc);
           if (isPrompt) {
             registry.fill(HIST("hPtCandMcRecSigPrompt"), ptCand);
             registry.fill(HIST("hPtVsMultiplicityMcRecPrompt"), ptCand, 0);
@@ -1608,7 +1601,7 @@ struct HfCorrelatorLcScHadrons {
         }
 
         if (selLcPiKP) {
-          fillCorrelationTable<IsMcRec, 0>(cfgCharmCand.fillTrkPID, assocParticle, candidate, outputMlPiKP, poolBin, correlationStatus, yCand, chargeCand, ptScProng0, massCandPiKP, massTrigPiKP, *mcParticles);
+          fillCorrelationTable<IsMcRec, 0>(cfgCharmCand.fillTrkPID, assocParticle, candidate, outputMlPiKP, poolBin, correlationStatus, yCand, chargeCand, ptScProng0, massCandPiKP, *mcParticles, massPiKPLcFromSc);
 
           if (isPrompt) {
             registry.fill(HIST("hPtCandMcRecSigPrompt"), ptCand);
