@@ -102,22 +102,11 @@ double getDeltaPhi(double phiXic, double phiHadron)
   return RecoDecay::constrainAngle(phiHadron - phiXic, -PIHalf);
 }
 
-template <bool IsXicPlus, typename CandType>
-bool isMatchedXicSignal(CandType const& candidate)
+/// MC flag (flagMcMatchRec or flagMcMatchGen) of the analysed channel: Xic+ -> Xi pi pi (also via Xi(1530)), Xic0 -> Xi pi
+template <bool IsXicPlus>
+bool isAnalysedXicChannel(int flagMcMatch)
 {
-  auto const flag = std::abs(candidate.flagMcMatchRec());
-  if constexpr (IsXicPlus) {
-    return flag == static_cast<int>(BIT(o2::aod::hf_cand_xic_to_xi_pi_pi::DecayType::XicToXiPiPi)) ||
-           flag == static_cast<int>(BIT(o2::aod::hf_cand_xic_to_xi_pi_pi::DecayType::XicToXiResPiToXiPiPi));
-  } else {
-    return flag == static_cast<int>(BIT(o2::aod::hf_cand_xic0_omegac0::DecayType::XiczeroToXiPi));
-  }
-}
-
-template <bool IsXicPlus, typename ParticleT>
-bool isMatchedXicGen(ParticleT const& particle)
-{
-  auto const flag = std::abs(particle.flagMcMatchGen());
+  auto const flag = std::abs(flagMcMatch);
   if constexpr (IsXicPlus) {
     return flag == static_cast<int>(BIT(o2::aod::hf_cand_xic_to_xi_pi_pi::DecayType::XicToXiPiPi)) ||
            flag == static_cast<int>(BIT(o2::aod::hf_cand_xic_to_xi_pi_pi::DecayType::XicToXiResPiToXiPiPi));
@@ -228,7 +217,7 @@ struct HfCorrelatorXicHadronsSelection {
         }
 
         if constexpr (IsMc) {
-          if (!isMatchedXicSignal<IsXicPlus>(candidate)) {
+          if (!isAnalysedXicChannel<IsXicPlus>(candidate.flagMcMatchRec())) {
             isCandFound = false;
             continue;
           }
@@ -256,7 +245,7 @@ struct HfCorrelatorXicHadronsSelection {
   {
     bool isCandFound = false;
     for (const auto& particle : mcParticles) {
-      if (!isMatchedXicGen<IsXicPlus>(particle)) {
+      if (!isAnalysedXicChannel<IsXicPlus>(particle.flagMcMatchGen())) {
         continue;
       }
 
@@ -1110,7 +1099,7 @@ struct HfCorrelatorXicHadrons {
         isPrompt = candidate.originMcRec() == RecoDecay::OriginType::Prompt;
         isNonPrompt = candidate.originMcRec() == RecoDecay::OriginType::NonPrompt;
 
-        isSignal = isMatchedXicSignal<IsXicPlus>(candidate);
+        isSignal = isAnalysedXicChannel<IsXicPlus>(candidate.flagMcMatchRec());
 
         if (isSignal) {
           registry.fill(HIST("hPtCandSig"), absPtCand);
@@ -1409,7 +1398,7 @@ struct HfCorrelatorXicHadrons {
         isPrompt = candidate.originMcRec() == RecoDecay::OriginType::Prompt;
         isNonPrompt = candidate.originMcRec() == RecoDecay::OriginType::NonPrompt;
 
-        isSignal = isMatchedXicSignal<IsXicPlus>(candidate);
+        isSignal = isAnalysedXicChannel<IsXicPlus>(candidate.flagMcMatchRec());
         if (cfgXicCand.calTrkEff && countCand == 1 && (isSignal || !cfgXicCand.calEffEventWithCand)) {
           if constexpr (IsXicPlus) {
             calculateTrkEff(candidate.template pi0_as<TrackType>(), candidate.template pi1_as<TrackType>(), *mcParticles);
@@ -1577,10 +1566,10 @@ struct HfCorrelatorXicHadrons {
         if constexpr (IsMcRec) {
           isPrompt = candidate.originMcRec() == RecoDecay::OriginType::Prompt;
           isNonPrompt = candidate.originMcRec() == RecoDecay::OriginType::NonPrompt;
-          isSignal = isMatchedXicSignal<IsXicPlus>(candidate);
+          isSignal = isAnalysedXicChannel<IsXicPlus>(candidate.flagMcMatchRec());
         }
 
-        if (std::abs(yCand) > cfgXicCand.yCandMax) {
+        if (std::abs(yCand) > cfgXicCand.yCandMax || std::abs(ptCand) < cfgXicCand.ptCandMin || std::abs(ptCand) > cfgXicCand.ptCandMax) {
           continue;
         }
 
@@ -1651,7 +1640,7 @@ struct HfCorrelatorXicHadrons {
 
     // Mc Gen level
     for (const auto& particle : mcParticles) {
-      if (!isMatchedXicGen<IsXicPlus>(particle)) {
+      if (!isAnalysedXicChannel<IsXicPlus>(particle.flagMcMatchGen())) {
         continue;
       }
 
@@ -1955,7 +1944,7 @@ struct HfCorrelatorXicHadrons {
       poolBin = corrBinningMcGen.getBin(std::make_tuple(c1.posZ(), c1.multMCFT0A()));
 
       for (const auto& [candidate, particleAssoc] : o2::soa::combinations(o2::soa::CombinationsFullIndexPolicy(tracks1, tracks2))) {
-        if (!isMatchedXicGen<IsXicPlus>(candidate)) {
+        if (!isAnalysedXicChannel<IsXicPlus>(candidate.flagMcMatchGen())) {
           continue;
         }
         double const yXic = RecoDecay::y(candidate.pVector(), massCand);
